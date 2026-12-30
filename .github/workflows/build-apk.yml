@@ -6,6 +6,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,11 +20,11 @@ jobs:
       - name: Download OCR language data
         run: bash tool/fetch_tessdata.sh
 
-      - name: Set up Java 17
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -39,8 +42,24 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
-      - name: Upload APK
+      - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: hassan-altamimi-ocr-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish APK to GitHub Releases (direct download link)
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Hassan Altamimi OCR v1.0.0
+          body: |
+            أول إصدار تجريبي لتطبيق **حسن التميمي OCR**.
+
+            - استخراج النصوص العربية والإنجليزية من الصور بدون إنترنت.
+            - حفظ النصوص محلياً في قاعدة بيانات على الجهاز.
+            - نسخ ومشاركة وحذف النصوص المحفوظة.
+
+            ثبّت الملف `app-release.apk` على هاتفك (قد تحتاج للسماح بتثبيت تطبيقات من مصادر غير معروفة).
+          files: build/app/outputs/flutter-apk/app-release.apk
